@@ -1,0 +1,14 @@
+[project]
+name = "ai-test"
+version = "0.1.0"
+description = "Add your description here"
+readme = "README.md"
+requires-python = ">=3.13"
+dependencies = [
+    "fastapi>=0.135.3",
+    "jinja2>=3.1.6",
+    "python-multipart>=0.0.26",
+    "reportlab>=4.4.10",
+    "sqlalchemy>=2.0.49",
+    "uvicorn>=0.44.0",
+]

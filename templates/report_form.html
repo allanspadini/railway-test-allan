@@ -1,0 +1,132 @@
+{% extends "layout.html" %}
+
+{% block content %}
+<div class="card" style="margin-bottom: 1rem;">
+    <div style="display: flex; justify-content: space-between; align-items: center;">
+        <h2>Quarterly Report Generator: {{ client.name }}</h2>
+        <a href="/" class="btn" style="background-color: transparent; color: var(--text-muted); border: 1px solid var(--border-color);">← Back to Dashboard</a>
+    </div>
+</div>
+
+<form action="/generate_pdfs" method="POST" id="reportForm">
+    <input type="hidden" name="client_id" value="{{ client.id }}">
+    
+    <div class="grid-2">
+        <!-- SACS Data Entry -->
+        <div class="card">
+            <h3 style="color: var(--primary-color); margin-bottom: 1rem; border-bottom: 2px solid var(--border-color); padding-bottom: 0.5rem;">SACS Flow Data</h3>
+            
+            <div class="form-group">
+                <label>Inflow ($)</label>
+                <input type="number" id="inflow" name="inflow" value="{{ client.monthly_inflow }}" step="0.01">
+            </div>
+            
+            <div class="form-group">
+                <label>Outflow ($)</label>
+                <input type="number" id="outflow" name="outflow" value="{{ client.monthly_outflow }}" step="0.01">
+            </div>
+            
+            <div class="form-group" style="padding: 1rem; background-color: rgba(16, 185, 129, 0.1); border-radius: 8px; border: 1px solid var(--accent-color);">
+                <label style="color: var(--accent-color);">Calculated Excess (Private Reserve) ($)</label>
+                <input type="text" id="excess_calc" readonly style="background: transparent; border: none; font-size: 1.25rem; font-weight: bold; color: var(--text-main);" value="0.00">
+            </div>
+        </div>
+
+        <!-- SACS Accounts -->
+        <div class="card">
+            <h3 style="color: var(--primary-color); margin-bottom: 1rem; border-bottom: 2px solid var(--border-color); padding-bottom: 0.5rem;">SACS Accounts</h3>
+            
+            <div class="form-group">
+                <label>FICA Account Balance ($)</label>
+                <input type="number" name="fica_balance" value="0.00" step="0.01">
+                <small class="text-muted">Target: 6x Monthly Expenses + Deductibles</small>
+            </div>
+            
+            <div class="form-group">
+                <label>Investment Account Balance ($)</label>
+                <input type="number" name="investment_balance" value="0.00" step="0.01">
+            </div>
+        </div>
+
+        <!-- TCC Accounts -->
+        <div class="card" style="grid-column: span 2;">
+            <h3 style="color: var(--primary-color); margin-bottom: 1rem; border-bottom: 2px solid var(--border-color); padding-bottom: 0.5rem;">Total Client Chart (TCC) Balances</h3>
+            
+            <div class="grid-2">
+                <!-- Client 1 -->
+                <div>
+                    <h4 style="margin-bottom: 0.5rem;">Client 1 Accounts</h4>
+                    <div class="form-group">
+                        <label>Retirement (Total $) - e.g. Roth IRA, 401K</label>
+                        <input type="number" id="c1_retirement" name="c1_retirement" value="0.00" step="0.01">
+                    </div>
+                </div>
+                
+                <!-- Client 2 (if exists) -->
+                {% if client.has_spouse %}
+                <div>
+                    <h4 style="margin-bottom: 0.5rem;">Client 2 Accounts</h4>
+                    <div class="form-group">
+                        <label>Retirement (Total $) - e.g. Roth IRA, 401K</label>
+                        <input type="number" id="c2_retirement" name="c2_retirement" value="0.00" step="0.01">
+                    </div>
+                </div>
+                {% else %}
+                <div></div>
+                {% endif %}
+            </div>
+            
+            <!-- Non-Retirement and Trust -->
+            <div class="grid-2" style="margin-top: 1rem;">
+                <!-- Non Retirement -->
+                <div>
+                    <h4 style="margin-bottom: 0.5rem;">Joint / Non-Retirement</h4>
+                    <div class="form-group">
+                        <label>Main Checking ($)</label>
+                        <input type="number" id="joint_checking" name="joint_checking" value="0.00" step="0.01">
+                    </div>
+                    <div class="form-group">
+                        <label>Savings ($)</label>
+                        <input type="number" id="joint_savings" name="joint_savings" value="0.00" step="0.01">
+                    </div>
+                    <div class="form-group">
+                        <label>Brokerage ($)</label>
+                        <input type="number" id="joint_brokerage" name="joint_brokerage" value="0.00" step="0.01">
+                    </div>
+                </div>
+                
+                <!-- Trust & Liabilities -->
+                <div>
+                    <h4 style="margin-bottom: 0.5rem;">Trust & Liabilities</h4>
+                    <div class="form-group">
+                        <label>Family Trust Property Value ($) <small>(via Zillow)</small></label>
+                        <input type="number" id="trust_value" name="trust_value" value="0.00" step="0.01">
+                    </div>
+                    
+                    <div class="form-group">
+                        <label>Total Liabilities ($) <small>(Mortgages, Auto Loans)</small></label>
+                        <input type="number" id="liabilities" name="liabilities" value="0.00" step="0.01">
+                    </div>
+                </div>
+            </div>
+            
+            <!-- Totals Overview -->
+            <div style="margin-top: 1.5rem; padding: 1.5rem; background-color: var(--bg-color); border-radius: 8px; border: 1px solid var(--border-color);">
+                <div style="display: flex; justify-content: space-between; margin-bottom: 0.5rem;">
+                    <span>Grand Total Net Worth:</span>
+                    <strong id="grand_total" style="font-size: 1.25rem;">$0.00</strong>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <div style="text-align: right; margin-bottom: 4rem;">
+        <button type="submit" class="btn" style="font-size: 1.1rem; padding: 1rem 3rem;">Generate SACS & TCC PDFs</button>
+    </div>
+</form>
+
+{% endblock %}
+
+{% block scripts %}
+<script src="/static/js/main.js"></script>
+{% endblock %}
